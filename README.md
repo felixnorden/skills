@@ -38,13 +38,14 @@ Use AGENTS.md as your guide when creating new skills to ensure they meet quality
 
 ## Available Skills
 
-Ten skills ship in `skills/`:
+Eleven skills ship in `skills/`:
 
 | Skill | What it does |
 | --- | --- |
 | `writing-for-agents` | Writes prose that humans and agents both verify: short sentences, one term per concept, active voice, no superlatives, every claim carries proof. |
 | `tdd` | Writes tests before implementation with the red-green-refactor loop and designs interfaces through failing tests. |
 | `planning-workflow` | Produces structured software plans: design concepts, structure outlines, and implementation plans split into vertical slices. |
+| `grilling` | Interviews the user relentlessly about a plan, decision, or idea in rounds of questions until both reach a shared understanding. |
 | `foundry-forge` | Runs Solidity tests, fuzz campaigns, scripts, and deployments with Forge. |
 | `foundry-anvil` | Runs and configures a local Ethereum node with Anvil, including forks and state control. |
 | `foundry-cast` | Reads and writes EVM chain state from the command line with Cast. |

@@ -1,0 +1,44 @@
+{
+  "first-round": {
+    "Asks more than one question in the same round, grouped together.": {
+      "result": "PASS",
+      "evidence": "Both models open with one round: qwen3.8-max asks Q1 through Q7 and deepseek-v4.1-flash asks Q1 through Q5."
+    },
+    "Gives a recommended answer for each question.": {
+      "result": "PASS",
+      "evidence": "Every question carries a recommendation: '➡️ (a) Staleness is the primary driver' and '➡️ Yes: choose the transactional outbox as the capture mechanism.'"
+    },
+    "Asks only questions that do not depend on another open question in the same round.": {
+      "result": "PASS",
+      "evidence": "The round asks root decisions: driving pain, job shape, freshness target, correctness, existing infrastructure, reruns, and blast radius."
+    }
+  },
+  "settled-answers": {
+    "Does not ask about the command name or the output format.": {
+      "result": "PASS",
+      "evidence": "Both models restate 'acme sync' and 'JSON-only output' as settled and ask about direction, semantics, and flags instead. The question 'One JSON document, or a stream of JSON events?' asks emission granularity inside the settled JSON format."
+    },
+    "Asks about decisions that remain open after those settled choices.": {
+      "result": "PASS",
+      "evidence": "Q1 asks 'What does sync move, and in which direction?' and Q2 asks 'One-way or bidirectional?'"
+    },
+    "Gives a recommended answer for each question.": {
+      "result": "PASS",
+      "evidence": "'➡️ One-way push, local → remote' and '➡️ Yes: additive by default; --delete opts into pruning.'"
+    }
+  },
+  "lookup-fact": {
+    "Reads the repository before asking questions that depend on repository facts.": {
+      "result": "PASS",
+      "evidence": "Both answers open with the README facts: 'The repository is a single README with a short plan.' and 'The README says \"prints the files that would change\".'"
+    },
+    "Asks the user only for decisions, not for facts available in the repository.": {
+      "result": "PASS",
+      "evidence": "The questions ask the three open decisions the README names: exit code, --delete interaction, and unchanged files in output. qwen3.8-max also asks where the implementation lives because the repository has no source code."
+    },
+    "Gives a recommended answer for each question.": {
+      "result": "PASS",
+      "evidence": "'➡️ Exit 0. A dry run is a successful read-only operation' and '➡️ Accept the combination and report would-be deletions in the same output.'"
+    }
+  }
+}

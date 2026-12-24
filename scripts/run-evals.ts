@@ -24,13 +24,20 @@
  *   --models <a,b>        Model ids. Default: the two repository eval tiers.
  *   --runs <n>            Runs per trigger query. Default: 3.
  *   --phase <p>           trigger, output, or all. Default: all.
- *   --timeout <ms>        Per pi invocation. Default: 240000.
+ *   --timeout <ms>        Per pi invocation. Default: 420000.
  *   --concurrency <n>     Parallel pi invocations. Default: 4.
  *   --grade-only 1        Skip pi. Rebuild summary.md from results.json and grading.json.
+ *   --no-cache 1          Ignore the cached pi results and run every case again.
+ *
+ * Cache:
+ *   Successful pi runs are cached under <outDir>/cache/, keyed by the skill
+ *   content hash, case input, model, arm, run index, and tool mode. A cached
+ *   run is reused until the skill or the case changes.
  */
 
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { cp, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 
@@ -48,6 +55,27 @@ const TRIGGER_THRESHOLD = 0.5;
 // Per pi invocation. A hung run is killed and reported. Seven minutes covers a
 // long baseline answer without hanging the whole batch.
 const DEFAULT_TIMEOUT_MS = 420_000;
+
+// Bump when the cache entry shape changes so old entries are ignored.
+const CACHE_VERSION = 1;
+
+// Files and directories that do not change the agent-visible skill. README and
+// LICENSE are documentation; evals and runner output are runner state. The
+// runner artifacts also sit beside SKILL.md in --evals-dir fixture mode.
+const SKILL_HASH_SKIP = new Set([
+  "README.md",
+  "LICENSE",
+  "evals",
+  "cache",
+  "runs",
+  "outputs",
+  "evals.json",
+  "results.json",
+  "summary.md",
+  "grading.json",
+  "baseline.md",
+  "notes.md",
+]);
 
 // Parallel pi invocations. Four balances wall time against provider rate limits.
 const DEFAULT_CONCURRENCY = 4;
@@ -84,6 +112,8 @@ interface Config {
   skillDir: string;
   evalFile: string;
   outDir: string;
+  skillHash: string;
+  cacheDir: string;
 }
 
 interface ToolCall {
@@ -142,19 +172,160 @@ function parseArgs(argv: string[]): Record<string, string> {
 }
 
 async function resolveConfig(args: Record<string, string>): Promise<Config> {
+  let name: string;
+  let skillDir: string;
+  let evalFile: string;
+  let outDir: string;
   if (args["evals-dir"]) {
     const dir = resolve(ROOT, args["evals-dir"]);
-    const evalFile = join(dir, "evals.json");
+    evalFile = join(dir, "evals.json");
     if (!existsSync(evalFile)) usage(`no evals.json in ${args["evals-dir"]}`);
-    return { skillName: basename(dir), skillDir: dir, evalFile, outDir: dir };
+    name = basename(dir);
+    skillDir = dir;
+    outDir = dir;
+  } else {
+    if (!args["skill"]) usage("pass --skill <name> or --evals-dir <path>");
+    name = args["skill"];
+    skillDir = join(ROOT, "skills", name);
+    evalFile = join(skillDir, "evals", "evals.json");
+    if (!existsSync(skillDir)) usage(`no skill directory skills/${name}`);
+    if (!existsSync(evalFile)) usage(`no eval set at skills/${name}/evals/evals.json`);
+    outDir = join(ROOT, "evals", name);
   }
-  if (!args["skill"]) usage("pass --skill <name> or --evals-dir <path>");
-  const name = args["skill"];
-  const skillDir = join(ROOT, "skills", name);
-  const evalFile = join(skillDir, "evals", "evals.json");
-  if (!existsSync(skillDir)) usage(`no skill directory skills/${name}`);
-  if (!existsSync(evalFile)) usage(`no eval set at skills/${name}/evals/evals.json`);
-  return { skillName: name, skillDir, evalFile, outDir: join(ROOT, "evals", name) };
+  return {
+    skillName: name,
+    skillDir,
+    evalFile,
+    outDir,
+    skillHash: await hashSkill(skillDir),
+    cacheDir: join(outDir, "cache"),
+  };
+}
+
+/** List files under a directory as sorted paths relative to it. */
+async function walkFiles(dir: string, rel = ""): Promise<string[]> {
+  const out: string[] = [];
+  for (const entry of await readdir(join(dir, rel), { withFileTypes: true })) {
+    const child = rel ? `${rel}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) out.push(...(await walkFiles(dir, child)));
+    else if (entry.isFile()) out.push(child);
+  }
+  return out.sort();
+}
+
+/** Hash the agent-visible skill content. Unchanged content reuses the cache. */
+async function hashSkill(skillDir: string): Promise<string> {
+  const hash = createHash("sha256");
+  hash.update(`cache-v${CACHE_VERSION}\n`);
+  for (const rel of await walkFiles(skillDir)) {
+    if (SKILL_HASH_SKIP.has(rel.split("/")[0] ?? "")) continue;
+    hash.update(rel);
+    hash.update("\0");
+    hash.update(await readFile(join(skillDir, rel)));
+    hash.update("\0");
+  }
+  return hash.digest("hex");
+}
+
+/** Hash the fixture files attached to one output case. */
+async function hashCaseFiles(files: string[] | undefined): Promise<string> {
+  const hash = createHash("sha256");
+  for (const rel of files ?? []) {
+    const path = resolve(ROOT, rel);
+    hash.update(rel);
+    hash.update("\0");
+    if (existsSync(path)) hash.update(await readFile(path));
+    hash.update("\0");
+  }
+  return hash.digest("hex");
+}
+
+interface CacheEntry {
+  version: number;
+  key: string;
+  createdAt: string;
+  ok: boolean;
+  code: number | null;
+  ms: number;
+  tokens: number;
+  cost: number;
+  stdout: string;
+  stderr: string;
+}
+
+function cacheKey(parts: Record<string, unknown>): string {
+  return createHash("sha256")
+    .update(JSON.stringify({ version: CACHE_VERSION, ...parts }))
+    .digest("hex");
+}
+
+async function readCache(dir: string, key: string): Promise<CacheEntry | null> {
+  const path = join(dir, `${key}.json`);
+  if (!existsSync(path)) return null;
+  try {
+    const entry = JSON.parse(await readFile(path, "utf8")) as CacheEntry;
+    if (entry.version !== CACHE_VERSION || entry.key !== key) return null;
+    return entry;
+  } catch {
+    // A truncated or corrupt cache file is a miss.
+    return null;
+  }
+}
+
+async function writeCache(dir: string, key: string, result: RunResult): Promise<void> {
+  const entry: CacheEntry = {
+    version: CACHE_VERSION,
+    key,
+    createdAt: new Date().toISOString(),
+    ok: result.ok,
+    code: result.code,
+    ms: result.ms,
+    tokens: result.tokens,
+    cost: result.cost,
+    stdout: result.stdout,
+    stderr: result.stderr,
+  };
+  await mkdir(dir, { recursive: true });
+  await writeFile(join(dir, `${key}.json`), JSON.stringify(entry), "utf8");
+}
+
+function cachedResult(entry: CacheEntry): RunResult {
+  return {
+    ok: entry.ok,
+    code: entry.code,
+    stdout: entry.stdout,
+    stderr: entry.stderr,
+    ms: entry.ms,
+    tokens: entry.tokens,
+    cost: entry.cost,
+  };
+}
+
+interface PiParams {
+  model: string;
+  enabled: boolean;
+  skillDir: string;
+  prompt: string;
+  cwd: string;
+  timeoutMs: number;
+  tools?: string;
+}
+
+/** Return a cached successful run, or run pi once and cache a successful result. */
+async function cachedPi(
+  config: Config,
+  useCache: boolean,
+  keyParts: Record<string, unknown>,
+  prepare: () => Promise<PiParams>,
+): Promise<{ result: RunResult; cached: boolean }> {
+  const key = cacheKey({ skillHash: config.skillHash, ...keyParts });
+  if (useCache) {
+    const entry = await readCache(config.cacheDir, key);
+    if (entry) return { result: cachedResult(entry), cached: true };
+  }
+  const result = await runPi(await prepare());
+  if (useCache && result.ok) await writeCache(config.cacheDir, key, result);
+  return { result, cached: false };
 }
 
 function slug(value: string): string {
@@ -170,15 +341,7 @@ function sleep(ms: number): Promise<void> {
 }
 
 /** Run pi once and return its JSONL stdout. Kills the process on timeout. */
-async function runPi(params: {
-  model: string;
-  enabled: boolean;
-  skillDir: string;
-  prompt: string;
-  cwd: string;
-  timeoutMs: number;
-  tools?: string;
-}): Promise<RunResult> {
+async function runPi(params: PiParams): Promise<RunResult> {
   const args = ["-nc", "-ns"];
   if (params.tools) args.push("--tools", params.tools);
   if (params.enabled) args.push("--skill", params.skillDir);
@@ -346,6 +509,7 @@ async function runTriggerPhase(
   runs: number,
   timeoutMs: number,
   concurrency: number,
+  useCache: boolean,
 ): Promise<{ scores: TriggerScore[]; costs: ArmCost[] }> {
   const scores: TriggerScore[] = [];
   const costs = new Map<string, ArmCost>();
@@ -362,23 +526,37 @@ async function runTriggerPhase(
       }
     }
     process.stdout.write(`\ntrigger arm: ${model} (${tasks.length} calls, concurrency ${concurrency})\n`);
+    let modelCacheHits = 0;
 
     const results = await pool(tasks, concurrency, async (task) => {
-      const cwd = await freshCwd(undefined);
-      const result = await runPi({
-        model: task.model,
-        enabled: task.arm === "enabled",
-        skillDir: config.skillDir,
-        prompt: task.testCase.query,
-        cwd,
-        timeoutMs,
-        tools: TRIGGER_TOOLS,
-      });
+      const { result, cached } = await cachedPi(
+        config,
+        useCache,
+        {
+          kind: "trigger",
+          model: task.model,
+          arm: task.arm,
+          run: task.run,
+          query: task.testCase.query,
+          tools: TRIGGER_TOOLS,
+        },
+        async () => ({
+          model: task.model,
+          enabled: task.arm === "enabled",
+          skillDir: config.skillDir,
+          prompt: task.testCase.query,
+          cwd: await freshCwd(undefined),
+          timeoutMs,
+          tools: TRIGGER_TOOLS,
+        }),
+      );
+      if (cached) modelCacheHits += 1;
       const tag = `${slug(task.testCase.query).slice(0, 24)}__${slug(task.model)}__r${task.run}__${task.arm}`;
       await saveRaw(join(config.outDir, "runs", "trigger"), `${tag}.jsonl`, result.stdout);
       recordCost(costs, task.model, task.arm, result);
       return { task, hit: result.ok && triggered(parseJsonLines(result.stdout), skillFile) };
     });
+    process.stdout.write(`  cache: ${modelCacheHits}/${tasks.length} reused\n`);
 
     const hits = new Map<string, number>();
     for (const { task, hit } of results) {
@@ -418,6 +596,7 @@ async function runOutputPhase(
   models: string[],
   timeoutMs: number,
   concurrency: number,
+  useCache: boolean,
 ): Promise<{ captured: string[]; costs: ArmCost[] }> {
   const captured: string[] = [];
   const costs = new Map<string, ArmCost>();
@@ -430,17 +609,31 @@ async function runOutputPhase(
       for (const arm of ["baseline", "enabled"] as const) tasks.push({ model, testCase, arm });
     }
     process.stdout.write(`\noutput arm: ${model} (${tasks.length} calls, concurrency ${concurrency})\n`);
+    let modelCacheHits = 0;
 
     await pool(tasks, concurrency, async (task) => {
-      const cwd = await freshCwd(task.testCase.files);
-      const result = await runPi({
-        model: task.model,
-        enabled: task.arm === "enabled",
-        skillDir: config.skillDir,
-        prompt: task.testCase.prompt,
-        cwd,
-        timeoutMs,
-      });
+      const filesHash = await hashCaseFiles(task.testCase.files);
+      const { result, cached } = await cachedPi(
+        config,
+        useCache,
+        {
+          kind: "output",
+          model: task.model,
+          arm: task.arm,
+          id: task.testCase.id,
+          prompt: task.testCase.prompt,
+          filesHash,
+        },
+        async () => ({
+          model: task.model,
+          enabled: task.arm === "enabled",
+          skillDir: config.skillDir,
+          prompt: task.testCase.prompt,
+          cwd: await freshCwd(task.testCase.files),
+          timeoutMs,
+        }),
+      );
+      if (cached) modelCacheHits += 1;
       recordCost(costs, task.model, task.arm, result);
       const tag = `${slug(task.testCase.id)}__${slug(task.model)}__${task.arm}`;
       await saveRaw(join(config.outDir, "runs", "output"), `${tag}.jsonl`, result.stdout);
@@ -448,8 +641,9 @@ async function runOutputPhase(
       await mkdir(join(config.outDir, "outputs"), { recursive: true });
       await writeFile(join(config.outDir, "outputs", `${tag}.md`), text, "utf8");
       captured.push(`${task.testCase.id} / ${task.model} / ${task.arm}`);
-      process.stdout.write(`  ${task.arm} ${task.testCase.id}  ${result.ms} ms  ${text.length} chars\n`);
+      process.stdout.write(`  ${task.arm} ${task.testCase.id}  ${result.ms} ms  ${text.length} chars${cached ? " (cached)" : ""}\n`);
     });
+    process.stdout.write(`  cache: ${modelCacheHits}/${tasks.length} reused\n`);
   }
   return { captured, costs: [...costs.values()] };
 }
@@ -534,9 +728,19 @@ function renderSummary(
   if (costs.length === 0) {
     lines.push("No runs recorded.");
   } else {
+    const merged = new Map<string, ArmCost>();
+    for (const c of costs) {
+      const key = `${c.model}|${c.arm}`;
+      const row = merged.get(key) ?? { model: c.model, arm: c.arm, runs: 0, ms: 0, tokens: 0, cost: 0 };
+      row.runs += c.runs;
+      row.ms += c.ms;
+      row.tokens += c.tokens;
+      row.cost += c.cost;
+      merged.set(key, row);
+    }
     lines.push("| Model | Arm | Runs | Avg time (ms) | Tokens | Est. cost (USD) |");
     lines.push("| --- | --- | --- | --- | --- | --- |");
-    for (const c of costs.sort((a, b) => a.model.localeCompare(b.model) || a.arm.localeCompare(b.arm))) {
+    for (const c of [...merged.values()].sort((a, b) => a.model.localeCompare(b.model) || a.arm.localeCompare(b.arm))) {
       lines.push(`| ${c.model} | ${c.arm} | ${c.runs} | ${Math.round(c.ms / c.runs)} | ${c.tokens} | ${c.cost.toFixed(6)} |`);
     }
   }
@@ -562,7 +766,8 @@ async function main(): Promise<void> {
   if (models.length === 0) usage(`--models must list at least one model id`);
 
   const gradeOnly = (args["grade-only"] ?? "") !== "" && args["grade-only"] !== "0" && args["grade-only"] !== "false";
-  process.stdout.write(`eval: ${config.skillName}\nmodels: ${models.join(", ")}\nruns: ${runs}\nphase: ${phase}\nconcurrency: ${concurrency}\n`);
+  const useCache = !(args["no-cache"] === "1" || args["no-cache"] === "true");
+  process.stdout.write(`eval: ${config.skillName}\nmodels: ${models.join(", ")}\nruns: ${runs}\nphase: ${phase}\nconcurrency: ${concurrency}\ncache: ${useCache ? "on" : "off"}\n`);
 
   let scores: TriggerScore[];
   let captured: string[];
@@ -577,8 +782,8 @@ async function main(): Promise<void> {
     costs = prior.costs;
     process.stdout.write(`grade-only: loaded ${resultsFile}\n`);
   } else {
-    const trigger = phase === "output" ? { scores: [], costs: [] as ArmCost[] } : await runTriggerPhase(config, set, models, runs, timeoutMs, concurrency);
-    const output = phase === "trigger" ? { captured: [], costs: [] as ArmCost[] } : await runOutputPhase(config, set, models, timeoutMs, concurrency);
+    const trigger = phase === "output" ? { scores: [], costs: [] as ArmCost[] } : await runTriggerPhase(config, set, models, runs, timeoutMs, concurrency, useCache);
+    const output = phase === "trigger" ? { captured: [], costs: [] as ArmCost[] } : await runOutputPhase(config, set, models, timeoutMs, concurrency, useCache);
     scores = trigger.scores;
     captured = output.captured;
     costs = [...trigger.costs, ...output.costs];

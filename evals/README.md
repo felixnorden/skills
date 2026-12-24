@@ -95,7 +95,18 @@ bun run scripts/run-evals.ts --skill tdd --phase trigger
 
 # Rebuild summary.md after editing grading.json
 bun run scripts/run-evals.ts --skill tdd --grade-only 1
+
+# Ignore the cache and rerun every case
+bun run scripts/run-evals.ts --skill tdd --no-cache 1
 ```
+
+## Caching
+
+Successful pi runs are cached under `evals/<skill>/cache/`. The cache key
+includes the hash of the agent-visible skill content, the case input, the model,
+the arm, the run index, and the tool mode. A skill change invalidates every
+entry for that skill. A change to one case invalidates only that case. Failed
+runs are not cached. The runner prints the reuse count per model.
 
 A skill generated from pinned documentation keeps its own runbook, with its
 gates and its resync loop. The worked example is `scripts/vitest-skill.md`.
@@ -113,7 +124,7 @@ The repository tracks the authored eval files only: `evals.json`, `README.md`,
 notes.
 
 Raw run output stays out of git. The `.gitignore` rules exclude `runs/`,
-`outputs/`, and `results.json`. These files are large and reproducible from the
+`outputs/`, `cache/`, and `results.json`. These files are large and reproducible from the
 commands above.
 
 The authored files ship with the skill. `evals/vitest/` is the current example:

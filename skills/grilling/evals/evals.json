@@ -1,0 +1,54 @@
+{
+  "skill": "grilling",
+  "trigger_cases": [
+    { "query": "Grill me on this migration plan before I start coding.", "should_trigger": true, "split": "train" },
+    { "query": "Stress-test my decision to use a queue here.", "should_trigger": true, "split": "train" },
+    { "query": "Ask me hard questions about this architecture idea.", "should_trigger": true, "split": "train" },
+    { "query": "Interview me relentlessly about this feature spec.", "should_trigger": true, "split": "train" },
+    { "query": "Poke holes in my token refresh design.", "should_trigger": true, "split": "train" },
+    { "query": "Challenge my assumptions about the caching strategy.", "should_trigger": true, "split": "train" },
+    { "query": "Use a grilling session on docs/plans/billing.md.", "should_trigger": true, "split": "validation" },
+    { "query": "I want to pressure-test this API design with you.", "should_trigger": true, "split": "validation" },
+    { "query": "Make me defend every choice in this rollout plan.", "should_trigger": true, "split": "validation" },
+    { "query": "Cross-examine my plan for the sync engine.", "should_trigger": true, "split": "validation" },
+
+    { "query": "Summarize this design doc for me.", "should_trigger": false, "split": "train" },
+    { "query": "Write a plan for the migration.", "should_trigger": false, "split": "train" },
+    { "query": "Review this code for bugs.", "should_trigger": false, "split": "train" },
+    { "query": "Answer my questions about how the queue works.", "should_trigger": false, "split": "train" },
+    { "query": "Rewrite this prompt to be shorter.", "should_trigger": false, "split": "train" },
+    { "query": "Generate a list of interview questions for hiring a backend engineer.", "should_trigger": false, "split": "validation" },
+    { "query": "Brainstorm five options for the caching layer.", "should_trigger": false, "split": "validation" },
+    { "query": "Explain the tradeoffs of WebSockets versus polling.", "should_trigger": false, "split": "validation" }
+  ],
+  "output_cases": [
+    {
+      "id": "first-round",
+      "prompt": "Grill me on this plan: replace the nightly batch job with an event stream. Start with the first round of questions.",
+      "assertions": [
+        "Asks more than one question in the same round, grouped together.",
+        "Gives a recommended answer for each question.",
+        "Asks only questions that do not depend on another open question in the same round."
+      ]
+    },
+    {
+      "id": "settled-answers",
+      "prompt": "Grill me on a CLI flag design. Assume the command name and output format are settled: the command is `acme sync`, and output is JSON only. Start the next round of questions.",
+      "assertions": [
+        "Does not ask about the command name or the output format.",
+        "Asks about decisions that remain open after those settled choices.",
+        "Gives a recommended answer for each question."
+      ]
+    },
+    {
+      "id": "lookup-fact",
+      "prompt": "Grill me on the plan in README.md. Read the repository first, then ask the first round of questions.",
+      "files": ["skills/grilling/evals/fixture/README.md"],
+      "assertions": [
+        "Reads the repository before asking questions that depend on repository facts.",
+        "Asks the user only for decisions, not for facts available in the repository.",
+        "Gives a recommended answer for each question."
+      ]
+    }
+  ]
+}

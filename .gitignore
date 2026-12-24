@@ -12,6 +12,7 @@ node_modules
 # Eval raw artifacts: reproducible output, kept out of git
 evals/**/runs/
 evals/**/outputs/
+evals/**/cache/
 evals/**/results.json
 
 # Fetched vitest docs cache: input to the leaf generator, never committed
