@@ -1,6 +1,6 @@
 ---
 name: grilling
-description: Interviews the user relentlessly in rounds of questions until both reach a shared understanding. Use when the user asks to be grilled, cross-examined, or pressure-tested, or wants a relentless interview or hard questions about a plan, decision, idea, or spec.
+description: Interviews the user relentlessly in rounds of questions until both reach a shared understanding. Use when the user asks to be grilled, cross-examined, pressure-tested, or asked hard questions, or wants to defend or challenge assumptions about a decision or design.
 ---
 
 Interview the user relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.

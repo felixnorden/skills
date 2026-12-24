@@ -5,18 +5,17 @@ generator cannot say.
 
 ## Trigger gate
 
-The trigger set passed 33 of 36 cases at three runs. Three cases fail:
+The trigger set passed 35 of 36 cases at three runs. One case fails:
 
-- `Write a plan for the migration.` (negative): the strong tier triggers at 2/3.
-  The fast tier triggers at 1/3 and passes. The description names plans as a
-  grilling subject, so a request to write a plan sits near the trigger boundary.
-- `Interview me relentlessly about this feature spec.` (positive, fast tier):
-  fails at 0/3.
-- `Poke holes in my token refresh design.` (positive, fast tier): fails at 0/3.
+- `Answer my questions about how the queue works.` (negative, fast tier): the
+  fast tier triggers at 2/3. The strong tier passes. The query shares "questions"
+  with the trigger wording and sits on the verification-read boundary.
 
-The fast tier reads `SKILL.md` less reliably on terse interview requests even
-when the description names the trigger. The measurement is recorded at the
-observed value. A rewording moves which near-miss fails without raising the
+The description was tuned once. The first description named plans and specs as
+subjects, and `Write a plan for the migration.` triggered on the strong tier and
+started a grilling round instead of writing a plan. Removing plan and spec from
+the description moved that negative into passing. The measurement is recorded
+at the observed value. Rewording moves which near-miss fails without raising the
 floor.
 
 ## Fixture
@@ -32,3 +31,9 @@ The skill stays harness neutral: it defines the interview and round content
 only. The pi prompt at `~/.config/pi/agent/prompts/grill.md` overrides the round
 format and requires the `question` tool. The output cases therefore show the
 markdown format from the neutral skill.
+
+## Cache
+
+A skill edit invalidates the enabled-arm cache entries for that skill. The
+baseline arm loads no skill, so its cache key omits the skill hash and baseline
+runs survive skill edits.

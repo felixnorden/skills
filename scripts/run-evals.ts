@@ -534,6 +534,8 @@ async function runTriggerPhase(
         useCache,
         {
           kind: "trigger",
+          // The baseline arm loads no skill, so skill edits do not invalidate it.
+          skillHash: task.arm === "enabled" ? config.skillHash : "baseline",
           model: task.model,
           arm: task.arm,
           run: task.run,
@@ -618,6 +620,8 @@ async function runOutputPhase(
         useCache,
         {
           kind: "output",
+          // The baseline arm loads no skill, so skill edits do not invalidate it.
+          skillHash: task.arm === "enabled" ? config.skillHash : "baseline",
           model: task.model,
           arm: task.arm,
           id: task.testCase.id,
