@@ -11,7 +11,6 @@ Treats every decision as a branch in a design tree. A question belongs to a roun
 ```
 skills/grilling/
 ├── SKILL.md       # the instruction file agents load
-├── LICENSE        # upstream MIT license
 └── evals/
     └── evals.json # trigger and output cases
 ```
@@ -22,8 +21,8 @@ Invoke the skill when stress-testing a plan, decision, or idea, or when the user
 
 ## Provenance
 
-Vendored from `mattpocock/skills` at commit `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`, path `skills/productivity/grilling/SKILL.md`.
+Forked from `mattpocock/skills` at commit `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`, path `skills/productivity/grilling/SKILL.md`.
 
-The description is adapted to this repository's house style. The skill body stays harness neutral. Harness-specific question transport lives in the harness prompt, not in this skill.
+The description is adapted to this repository's style. The skill body stays harness neutral.
 
 See SKILL.md for the full agent-facing instructions.
