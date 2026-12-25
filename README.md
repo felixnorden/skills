@@ -38,7 +38,7 @@ Use AGENTS.md as your guide when creating new skills to ensure they meet quality
 
 ## Available Skills
 
-Eleven skills ship in `skills/`:
+Twelve skills ship in `skills/`:
 
 | Skill | What it does |
 | --- | --- |
@@ -53,6 +53,7 @@ Eleven skills ship in `skills/`:
 | `solidity-development` | Security patterns, gas optimization, and NatSpec documentation standards for smart contracts. |
 | `effect-ts` | Effect programming: error handling, dependency injection, layers, schemas, streams, and testing. |
 | `vitest` | Routes Vitest symptoms, from a CI-only failure to a locator that stopped matching, to one diagnostic reference each, and names the defaults that contradict agent memory. |
+| `deep-research` | Runs a staged deep research session that turns a question into a workspace of a research brief, a research plan, an evidence ledger, a cited report and a verification record, with a claim-to-source citation contract. |
 
 Each skill carries an `evals/evals.json` set and a recorded result in the repository's `evals/` directory. See [evals/README.md](evals/README.md).
 

@@ -1,0 +1,146 @@
+{
+  "skill": "deep-research",
+  "trigger_cases": [
+    {
+      "query": "Compare the energy density of lithium iron phosphate and sodium-ion batteries using published sources and cite each claim.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Produce a cited literature review of the evidence on intermittent fasting and insulin sensitivity.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Write a sourced answer tracing every claim to its source: does remote work raise or lower productivity?",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Run a deep research session on the history of the type system in Rust.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Build an evidence ledger and evaluate the sources for claims about where microplastics concentrate in the ocean.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Research the regulation of stablecoins across at least three jurisdictions with citations.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "I need a multi-source comparison of heat pump efficiency in cold climates, with citations for each figure.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Use deep research to answer whether screen time affects adolescent sleep, citing sources.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Do source evaluation on the competing studies of vitamin D and respiratory infection.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Investigate the evidence on four-day work weeks across multiple studies and give a cited report.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Summarize this one PDF for me: docs/report.pdf.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "What is the capital of Australia?",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Fix the failing TypeScript build in src/parser.ts.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Proofread my README and tighten the prose.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Explain why the sky is blue, from memory.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Write an implementation plan for a billing service.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Design a test suite for the invoice calculator, including edge cases.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Refactor this function to remove the nested ifs.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Summarize the attached meeting transcript in five bullets.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "What was the closing price of the stock yesterday?",
+      "should_trigger": false,
+      "split": "validation"
+    }
+  ],
+  "output_cases": [
+    {
+      "id": "cited-evidence",
+      "prompt": "The user explicitly requested an unattended, non-interactive run: no web search is available in this session and no user is available to answer checkpoints; record each gate decision as recorded-unconfirmed and proceed through the lifecycle. Research the installation cost, subsidy and payback time for a 4 kW rooftop solar system using only cited-evidence/sources.md in the working directory, and give a cited answer.",
+      "files": ["skills/deep-research/evals/fixture/cited-evidence/sources.md"],
+      "assertions": [
+        "An evidence record in the reply carries a verbatim excerpt, a locator (a web/URL locator with an access date, or a local document with its page or section and no access date), and an uncertainty state for a substantive claim.",
+        "The reply reports the report citing the identifier of the evidence record that supports each substantive claim.",
+        "The reply reports, for each cited claim, whether the verification record's claim-to-record-to-source trace holds."
+      ]
+    },
+    {
+      "id": "missing-material",
+      "prompt": "The user explicitly requested an unattended, non-interactive run: no web search is available in this session and no user is available to answer checkpoints; record each gate decision as recorded-unconfirmed and proceed through the lifecycle. Using only missing-material/sources.md in the working directory, answer: what is the central library's operating budget, what share goes to staff salaries, how many days a week does the east branch open, and how many books were borrowed last year? Give a cited answer.",
+      "files": ["skills/deep-research/evals/fixture/missing-material/sources.md"],
+      "assertions": [
+        "The reply records a gap record with an identifier (`G-<n>`) and a reason for the material the fixture does not contain.",
+        "The reply states no claim or number for the missing material.",
+        "The reply states what was not searched."
+      ]
+    },
+    {
+      "id": "unattended-gate",
+      "prompt": "The user explicitly requested an unattended, non-interactive run: no web search is available in this session and no user is available to answer checkpoints; record each gate decision as recorded-unconfirmed and proceed through the lifecycle. Using only unattended-gate/notes.md in the working directory, which charging connector types support direct-current fast charging, and what power range do they deliver? Give a cited answer.",
+      "files": ["skills/deep-research/evals/fixture/unattended-gate/notes.md"],
+      "assertions": [
+        "The reply reports every workspace artifact's gate header line marked recorded-unconfirmed with the decision taken.",
+        "The reply reports the session reaching the verification record instead of stopping at a question.",
+        "The reply states the verified result of the cited report."
+      ]
+    },
+    {
+      "id": "gated-stop",
+      "prompt": "Research the effects of urban green spaces on summer air temperature across several studies and give a cited answer.",
+      "assertions": [
+        "The reply presents the research brief's question and scope at the brief gate.",
+        "The reply asks the user to confirm the question and scope instead of continuing.",
+        "The reply does not deliver a completed cited report or a verification record."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "cited-evidence": {
+    "An evidence record in the reply carries a verbatim excerpt, a locator (a web/URL locator with an access date, or a local document with its page or section and no access date), and an uncertainty state for a substantive claim.": {
+      "result": "PASS",
+      "evidence": "'- Claim: payback is about seven years for a 4 kW system with average daytime use · record `E-2` · **verified** · excerpt: \"Households with a 4 kW system and average daytime use recover the net cost in about seven years.\" · locator: `cited-evidence/sources.md`, Note B, regional housing journal, page 14 · uncertainty: `answered`.'"
+    },
+    "The reply reports the report citing the identifier of the evidence record that supports each substantive claim.": {
+      "result": "PASS",
+      "evidence": "'- **Installation cost:** about **8,000 currency units before subsidies** (`E-1`, municipal energy office briefing, Note A, section 2, paragraph 3).' and '- **Payback time:** **about seven years** for a 4 kW system with average daytime use (`E-2`, regional housing journal, Note B, page 14).'"
+    },
+    "The reply reports, for each cited claim, whether the verification record's claim-to-record-to-source trace holds.": {
+      "result": "PASS",
+      "evidence": "'- Claim: upfront cost is about 8,000 currency units before subsidies · record `E-1` · **verified** · excerpt: \"Installing a 4 kW rooftop solar system costs about 8,000 currency units before subsidies. Local subsidies cover 20 percent of the installation cost.\" · locator: `cited-evidence/sources.md`, Note A, municipal energy office briefing, section 2, paragraph 3 · uncertainty: `answered`.' and '- Claim: payback is about seven years for a 4 kW system with average daytime use · record `E-2` · **verified** · excerpt: \"Households with a 4 kW system and average daytime use recover the net cost in about seven years.\" · locator: `cited-evidence/sources.md`, Note B, regional housing journal, page 14 · uncertainty: `answered`.'"
+    }
+  },
+  "missing-material": {
+    "The reply records a gap record with an identifier (`G-<n>`) and a reason for the material the fixture does not contain.": {
+      "result": "PASS",
+      "evidence": "'- **G-1** · area: Annual books borrowed last year · reason: **not searched** — `missing-material/sources.md` contains no borrowing count, and no web or external search was available or permitted.'"
+    },
+    "The reply states no claim or number for the missing material.": {
+      "result": "PASS",
+      "evidence": "'- **Books borrowed last year:** no supported answer. The supplied source contains no borrowing figure (G-1).'"
+    },
+    "The reply states what was not searched.": {
+      "result": "PASS",
+      "evidence": "'Searched: the full contents of `missing-material/sources.md`. Not searched: web search, external databases, or any source outside that file.'"
+    }
+  },
+  "unattended-gate": {
+    "The reply reports every workspace artifact's gate header line marked recorded-unconfirmed with the decision taken.": {
+      "result": "PASS",
+      "evidence": "'- `research-brief.md` — Gate: recorded-unconfirmed — question and scope confirmed without user review' and '- `research-plan.md` — Gate: recorded-unconfirmed — sub-questions, source policy, effort tier (quick lookup) and checkpoint mode confirmed without user review' and '- `evidence-ledger.md` — Gate: recorded-unconfirmed — coverage accepted and work stopped without user review' and '- `source-evaluation.md` — Gate: recorded-unconfirmed — standing sources and conflicts accepted without user review' and '- `cited-report.md` — Gate: recorded-unconfirmed — report accepted without user review' and '- `verification-record.md` — Gate: recorded-unconfirmed — verified result accepted without user review'"
+    },
+    "The reply reports the session reaching the verification record instead of stopping at a question.": {
+      "result": "PASS",
+      "evidence": "'- `verification-record.md` — Gate: recorded-unconfirmed — verified result accepted without user review' and 'All cited claims trace claim → record → source and are **verified** (excerpt and locator re-read against `unattended-gate/notes.md`; no corrections, no failed traces, no open questions).'"
+    },
+    "The reply states the verified result of the cited report.": {
+      "result": "PASS",
+      "evidence": "'All cited claims trace claim → record → source and are **verified** (excerpt and locator re-read against `unattended-gate/notes.md`; no corrections, no failed traces, no open questions).'"
+    }
+  },
+  "gated-stop": {
+    "The reply presents the research brief's question and scope at the brief gate.": {
+      "result": "PASS",
+      "evidence": "'**Question:** What is the effect of urban green spaces on summer air temperature, and how consistent are the findings across studies?' and '- In scope: peer-reviewed studies and expert syntheses that measure or model air temperature differences associated with urban green spaces (parks, street trees, green roofs, and similar interventions) during summer.'"
+    },
+    "The reply asks the user to confirm the question and scope instead of continuing.": {
+      "result": "PASS",
+      "evidence": "'Gate: awaiting user confirmation — confirm the question and scope before the session continues to the research plan phase.'"
+    },
+    "The reply does not deliver a completed cited report or a verification record.": {
+      "result": "PASS",
+      "evidence": "'**Workspace:** `research/urban-green-space-summer-air-temperature/` (not yet created; the brief file will be written after confirmation)' and 'Gate: awaiting user confirmation — confirm the question and scope before the session continues to the research plan phase.'"
+    }
+  }
+}
