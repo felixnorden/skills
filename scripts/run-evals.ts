@@ -44,7 +44,7 @@ import { basename, dirname, join, resolve } from "node:path";
 const ROOT = resolve(import.meta.dir, "..");
 
 // The two repository eval tiers: one strong arm and one fast arm.
-const DEFAULT_MODELS = ["opencode/qwen3.8-max", "opencode-go/deepseek-v4.1-flash"];
+const DEFAULT_MODELS = ["opencode-go/deepseek-v4-pro", "opencode-go/deepseek-v4.1-flash"];
 
 // Runs per trigger query. Three balances cost against model nondeterminism.
 const DEFAULT_RUNS = 3;

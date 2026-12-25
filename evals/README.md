@@ -17,7 +17,7 @@ the path pi injects.
 
 ## Two models
 
-`opencode/qwen3.8-max` (strong) and `opencode-go/deepseek-v4.1-flash` (fast).
+`opencode-go/deepseek-v4-pro` (strong) and `opencode-go/deepseek-v4.1-flash` (fast).
 Pass one with `--models` for a quick loop.
 
 ## `evals.json`

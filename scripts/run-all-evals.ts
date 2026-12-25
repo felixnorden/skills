@@ -10,7 +10,7 @@
  *
  * Usage:
  *   bun run scripts/run-all-evals.ts
- *   bun run scripts/run-all-evals.ts --runs 3 --models opencode/qwen3.8-max,opencode-go/deepseek-v4.1-flash
+ *   bun run scripts/run-all-evals.ts --runs 3 --models opencode-go/deepseek-v4-pro,opencode-go/deepseek-v4.1-flash
  *   bun run scripts/run-all-evals.ts --only tdd,writing-for-agents
  *
  * Flags:
@@ -31,7 +31,7 @@ const SKILLS_DIR = join(ROOT, "skills");
 const EVALS_DIR = join(ROOT, "evals");
 
 // The two repository eval tiers: one strong arm and one fast arm.
-const DEFAULT_MODELS = "opencode/qwen3.8-max,opencode-go/deepseek-v4.1-flash";
+const DEFAULT_MODELS = "opencode-go/deepseek-v4-pro,opencode-go/deepseek-v4.1-flash";
 
 const DEFAULT_RUNS = 3;
 const DEFAULT_CONCURRENCY = 6;

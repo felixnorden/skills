@@ -123,7 +123,7 @@ before the edit.
 - Output cases: at least 3. Each case has a prompt, optional input files, and 2
   to 3 objective assertions. An assertion passes only with quoted evidence.
 - Arms: baseline with no skills, and enabled with only the skill under test.
-- Models: `opencode/qwen3.8-max` and `opencode-go/deepseek-v4.1-flash`.
+- Models: `opencode-go/deepseek-v4-pro` and `opencode-go/deepseek-v4.1-flash`.
 - Record results in `evals/<skill>/summary.md`.
 
 ## Scripts
